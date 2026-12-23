@@ -1,0 +1,22 @@
+# Runtime binaries & libraries (downloaded via scripts/download_bundle.ps1)
+runtime/
+
+# Local model weights (GGUF / projectors / shards)
+models/
+*.gguf
+*.gguf_file
+
+# Transfer bundle & archives
+transfer/
+*.zip
+*.7z
+*.7z.*
+*.exe
+SHA256SUMS.txt
+
+# Logs & temporary files
+logs/
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
