@@ -7,7 +7,7 @@
   2. SHA256SUMS.txt 기준 전체 파일 SHA-256 검증 (불일치 시 즉시 중단)
   3. llama-*-bin-win-cuda-13.5-x64.zip + cudart-llama-bin-win-cuda-13.5-x64.zip -> runtime\cuda\
   4. llama-*-bin-win-vulkan-x64.zip -> runtime\vulkan\
-  5. 모델 파일 -> models\glimmer15\, models\qwen4\, models\embed\
+  5. 모델 파일 -> models\glimmer15\, models\qwen4\
   6. nvidia-smi 진단 (드라이버 >= 580, ECC 여부, 총/사용중/여유 VRAM, iGPU 분리 안내)
 #>
 [CmdletBinding()]
@@ -204,6 +204,5 @@ Write-Host " 검증 및 배치 완료!" -ForegroundColor Green
 Write-Host " 다음 단계:"
 Write-Host "   1) Muse Glimmer 1.5 실행: launch\start_glimmer15.bat"
 Write-Host "   2) Qwen4-35B-A3B 실행   : launch\start_qwen4.bat"
-Write-Host "   3) (선택) 임베딩 서버   : launch\start_embed_cpu.bat"
-Write-Host "   4) 로컬 API 자가 점검   : scripts\test_openai_api.ps1 -Target glimmer"
+Write-Host "   3) 로컬 API 자가 점검   : scripts\test_openai_api.ps1 -Target glimmer"
 Write-Host "=================================================================" -ForegroundColor Green

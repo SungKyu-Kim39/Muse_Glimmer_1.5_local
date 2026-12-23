@@ -12,10 +12,9 @@
 | :--- | :--- | :---: | :--- | :--- | :--- |
 | **Muse Glimmer 1.5** (`UD-Q4_K_XL`, 15.69GB) | `launch\start_glimmer15.bat` | `8080` | `muse-glimmer-1.5` | 47레이어 GPU + 5레이어 RAM, `mmproj` CPU(`--no-mmproj-offload`) | 고난도 버그·설계·정확도 최우선 |
 | **Qwen4-35B-A3B** (`UD-Q4_K_XL`, ~35.6GB) | `launch\start_qwen4.bat` | `8082` | `qwen4-35b-a3b` | `--moe-cache-fit` + Engram RAM/SSD(`mmap`) + 내장 MTP + GPU `mmproj` | 빠른 일상 코딩·UI 캡처 분석·긴 컨텍스트 |
-| *(선택)* **OpenViking 임베딩** (`bge-m3` Q8_0) | `launch\start_embed_cpu.bat` | `8081` | `bge-m3` | **CPU 전용 (`-ngl 0`, VRAM 0MB)** | Ned 지식 검색/스킬 색인 |
 
 > **왜 포트를 `8080` / `8082`로 나눴나요?**  
-> Ned 설정에 두 프로바이더를 한 번만 등록해 두면, 서버를 바꿔 띄웠을 때 Ned에서 모델 선택을 깜빡해도 잘못된 모델 ID나 옵션이 섞이지 않고 명확한 연결 오류로 바로 확인할 수 있습니다. `8081` CPU 임베딩 서버는 `stop_llm.bat` 기본 정리 대상에서 제외되어 LLM 전환 중에도 계속 유지됩니다.
+> Ned 설정에 두 프로바이더를 한 번만 등록해 두면, 서버를 바꿔 띄웠을 때 Ned에서 모델 선택을 깜빡해도 잘못된 모델 ID나 옵션이 섞이지 않고 명확한 연결 오류로 바로 확인할 수 있습니다. 임베딩은 사내 제공 서버를 사용하므로 로컬 임베딩 서버는 포함하지 않았습니다.
 
 ---
 
@@ -24,13 +23,11 @@
 ```text
 Muse_Glimmer_1.5_local/
 ├── config/
-│   ├── agent-config.ned.json               # Ned 설정 (OpenViking 로컬 CPU 임베딩 8081 포함)
-│   └── agent-config.ned.no-openviking.json # Ned 설정 (OpenViking 미사용 최소 구성)
+│   └── agent-config.ned.json               # Ned 설정 (사내 임베딩 서버 정보 입력)
 ├── launch/
 │   ├── stop_llm.bat                        # 포트 8080/8082의 llama-server.exe만 안전 종료
 │   ├── start_glimmer15.bat                 # Muse Glimmer 1.5 실행 (자동 기존 LLM 종료)
-│   ├── start_qwen4.bat                     # Qwen4-35B-A3B 실행 (자동 기존 LLM 종료)
-│   └── start_embed_cpu.bat                 # (선택) bge-m3 CPU 임베딩 서버 (포트 8081)
+│   └── start_qwen4.bat                     # Qwen4-35B-A3B 실행 (자동 기존 LLM 종료)
 ├── scripts/
 │   ├── download_bundle.ps1                 # 온라인 PC용 일괄 다운로드 + 분할 압축 + SHA-256 생성
 │   ├── unpack_verify.ps1                   # 폐쇄망 PC용 해시 검증 + 압축 해제 + GPU/ECC 진단
@@ -54,9 +51,9 @@ powershell -ExecutionPolicy Bypass -File .\scripts\download_bundle.ps1 -OutDir .
 
 자주 쓰는 옵션 예시:
 ```powershell
-# OpenViking CPU 임베딩(bge-m3) + Muse Glimmer 1.5 100% GPU 비교용 Q3 함께 받기
+# Muse Glimmer 1.5 100% GPU 비교용 Q3 함께 받기
 powershell -ExecutionPolicy Bypass -File .\scripts\download_bundle.ps1 `
-  -OutDir .\transfer -IncludeEmbed -IncludeGlimmerQ3
+  -OutDir .\transfer -IncludeGlimmerQ3
 
 # Qwen4를 고품질 5-bit(UD-Q5_K_XL, ~43.2GB)로 받기
 powershell -ExecutionPolicy Bypass -File .\scripts\download_bundle.ps1 `
@@ -64,7 +61,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\download_bundle.ps1 `
 
 # 망간자료전송 단일 파일 제한(예: 4GB)이 있는 경우 3,800MB 무압축 분할 압축 (7-Zip 필요)
 powershell -ExecutionPolicy Bypass -File .\scripts\download_bundle.ps1 `
-  -OutDir .\transfer -IncludeEmbed -SplitSizeMB 3800
+  -OutDir .\transfer -SplitSizeMB 3800
 ```
 
 > **⚠️ CUDA 13.2 환경 핵심 주의**: `download_bundle.ps1`는 `llama-b*-bin-win-cuda-13.5-x64.zip`과 함께 **`cudart-llama-bin-win-cuda-13.5-x64.zip`**을 반드시 같이 받습니다. 두 ZIP을 같은 폴더(`runtime\cuda\`)에 풀어야 CUDA 13.2(드라이버 R595) 환경에서 별도 CUDA Toolkit 설치 없이 바로 동작합니다.
@@ -83,7 +80,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\unpack_verify.ps1 -TransferDi
 1. `SHA256SUMS.txt` 기준 전체 파일 무결성 검증 (오류 시 즉시 중단)
 2. 분할 압축(`split_bundle\local_llm_bundle.7z.001`)이 있으면 자동 해제
 3. CUDA 13.5 + cudart 13.5 DLL → `runtime\cuda\`, Vulkan 백업 → `runtime\vulkan\` 해제
-4. 모델 파일 → `models\glimmer15\`, `models\qwen4\`, `models\embed\` 배치
+4. 모델 파일 → `models\glimmer15\`, `models\qwen4\` 배치
 5. `nvidia-smi` 진단 (드라이버 ≥ 580 확인, ECC 활성화 여부, 사용 중 VRAM 경고)
 
 **모니터 케이블(iGPU) 팁**:
@@ -103,10 +100,7 @@ launch\start_glimmer15.bat
 :: [모드 B] Qwen4-35B-A3B 고속 에이전트 (포트 8082, 기존 8080/8082 LLM 자동 종료)
 launch\start_qwen4.bat
 
-:: [선택] OpenViking CPU 전용 임베딩 서버 (포트 8081, VRAM 0MB)
-launch\start_embed_cpu.bat
-
-:: LLM 서버만 수동 종료 (8081 임베딩은 유지)
+:: LLM 서버 수동 종료
 launch\stop_llm.bat
 ```
 
@@ -138,19 +132,14 @@ powershell -ExecutionPolicy Bypass -File .\scripts\test_openai_api.ps1 -Target g
 
 # Qwen4-35B-A3B 실행 중일 때
 powershell -ExecutionPolicy Bypass -File .\scripts\test_openai_api.ps1 -Target qwen4
-
-# (선택) CPU 임베딩 서버 실행 중일 때
-powershell -ExecutionPolicy Bypass -File .\scripts\test_openai_api.ps1 -Target embed
 ```
 
 ---
 
 ### Step 5. Ned (`AgentHarness`)에 설정 적용
 
-1. 아래 둘 중 하나를 선택합니다.
-   * **OpenViking 로컬 CPU 임베딩 사용**: [`config/agent-config.ned.json`](config/agent-config.ned.json)
-   * **OpenViking 미사용 (최소 구성)**: [`config/agent-config.ned.no-openviking.json`](config/agent-config.ned.no-openviking.json)
-   * *(사내 임베딩 서버가 이미 있다면 `openViking.embedding`의 `baseUrl`, `apiKey`, `id`, `dimension`만 사내 값으로 바꾸면 됩니다.)*
+1. [`config/agent-config.ned.json`](config/agent-config.ned.json)을 열고 `openViking.embedding` 항목에 **사내에서 제공하는 임베딩 서버 정보**(`baseUrl`, `apiKey`, `id`, `dimension`)를 입력합니다.
+   * *(OpenViking 자체를 사용하지 않는다면 `openViking` 블록을 삭제하세요.)*
 2. 이미 설치된 Ned라면 트레이 메뉴 **`Ned → 설정 JSON 가져와 적용 (자동 재시작)`**으로 위 JSON을 가져옵니다. (설치 폴더의 JSON만 수정하면 저장된 암호화 설정에 반영되지 않습니다.)
 3. 실행 중인 로컬 서버에 맞춰 Ned에서 모델과 추론 강도(`variant`)를 선택해 사용합니다.
    * `로컬 Muse Glimmer 1.5 (고품질)` (`127.0.0.1:8080/v1`) — `low / medium / high / xhigh`

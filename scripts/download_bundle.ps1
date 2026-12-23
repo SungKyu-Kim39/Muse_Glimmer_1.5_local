@@ -7,7 +7,6 @@
   - vc_redist.x64.exe (Visual C++ 2015-2022 재배포 가능 패키지)
   - unsloth/Muse-Glimmer-1.5-30B-GGUF (UD-Q4_K_XL + mmproj, 선택 시 UD-Q3_K_XL)
   - unsloth/Qwen4-35B-A3B-GGUF (UD-Q4_K_XL 또는 UD-Q5_K_XL 샤드 자동 탐색 + mmproj-BF16.gguf)
-  - 선택 시 ggml-org/bge-m3-Q8_0-GGUF (OpenViking CPU 임베딩용)
   - 선택 시 망간자료전송용 무압축 분할 압축(-SplitSizeMB) + SHA256SUMS.txt 생성
 #>
 [CmdletBinding()]
@@ -19,7 +18,6 @@ param(
     [ValidateSet("Q8_0", "BF16")]
     [string]$GlimmerMmproj = "Q8_0",
     [switch]$IncludeGlimmerQ3,
-    [switch]$IncludeEmbed,
     [switch]$SkipGlimmer,
     [switch]$SkipQwen4,
     [int]$SplitSizeMB = 0
@@ -102,7 +100,6 @@ $OutRoot = Resolve-FullDir $OutDir
 $DirRuntime = Resolve-FullDir (Join-Path $OutRoot "runtime")
 $DirGlimmer = Resolve-FullDir (Join-Path $OutRoot "models\glimmer15")
 $DirQwen4 = Resolve-FullDir (Join-Path $OutRoot "models\qwen4")
-$DirEmbed = Resolve-FullDir (Join-Path $OutRoot "models\embed")
 
 Write-Host "=================================================================" -ForegroundColor Green
 Write-Host " Muse Glimmer 1.5 + Qwen4-35B-A3B 오프라인 반입 패키지 다운로더" -ForegroundColor Green
@@ -116,7 +113,7 @@ $ghHeaders = @{
 }
 
 if ($LlamaTag -eq "latest") {
-    Write-Host "`n[1/5] llama.cpp 최신 프리릴리즈(b*) 조회 중..." -ForegroundColor Yellow
+    Write-Host "`n[1/4] llama.cpp 최신 프리릴리즈(b*) 조회 중..." -ForegroundColor Yellow
     $releases = Invoke-RestMethod -Uri "https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=15" -Headers $ghHeaders -Method Get
     $selected = $releases | Where-Object { $_.tag_name -match '^b\d+$' } | Select-Object -First 1
     if ($null -eq $selected) {
@@ -125,7 +122,7 @@ if ($LlamaTag -eq "latest") {
     $LlamaTag = $selected.tag_name
     $releaseObj = $selected
 } else {
-    Write-Host "`n[1/5] llama.cpp 릴리즈($LlamaTag) 조회 중..." -ForegroundColor Yellow
+    Write-Host "`n[1/4] llama.cpp 릴리즈($LlamaTag) 조회 중..." -ForegroundColor Yellow
     $releaseObj = Invoke-RestMethod -Uri "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/$LlamaTag" -Headers $ghHeaders -Method Get
 }
 
@@ -148,12 +145,12 @@ foreach ($assetName in $wantedAssetNames) {
 }
 
 # 2. Visual C++ 재배포 가능 패키지
-Write-Host "`n[2/5] vc_redist.x64.exe 다운로드 중..." -ForegroundColor Yellow
+Write-Host "`n[2/4] vc_redist.x64.exe 다운로드 중..." -ForegroundColor Yellow
 Invoke-FileDownload -Url "https://aka.ms/vs/17/release/vc_redist.x64.exe" -DestPath (Join-Path $DirRuntime "vc_redist.x64.exe")
 
 # 3. Muse Glimmer 1.5 (unsloth/Muse-Glimmer-1.5-30B-GGUF)
 if (-not $SkipGlimmer) {
-    Write-Host "`n[3/5] Muse Glimmer 1.5 다운로드 중..." -ForegroundColor Yellow
+    Write-Host "`n[3/4] Muse Glimmer 1.5 다운로드 중..." -ForegroundColor Yellow
     $glimmerRepo = "unsloth/Muse-Glimmer-1.5-30B-GGUF"
     $glimmerFiles = @(
         "Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf",
@@ -166,12 +163,12 @@ if (-not $SkipGlimmer) {
         Invoke-HfDownload -RepoId $glimmerRepo -RepoFile $f -DestPath (Join-Path $DirGlimmer $f)
     }
 } else {
-    Write-Host "`n[3/5] Muse Glimmer 1.5 건너뜀 (-SkipGlimmer)" -ForegroundColor DarkGray
+    Write-Host "`n[3/4] Muse Glimmer 1.5 건너뜀 (-SkipGlimmer)" -ForegroundColor DarkGray
 }
 
 # 4. Qwen4-35B-A3B (unsloth/Qwen4-35B-A3B-GGUF)
 if (-not $SkipQwen4) {
-    Write-Host "`n[4/5] Qwen4-35B-A3B ($Qwen4Quant) 샤드 목록 조회 및 다운로드 중..." -ForegroundColor Yellow
+    Write-Host "`n[4/4] Qwen4-35B-A3B ($Qwen4Quant) 샤드 목록 조회 및 다운로드 중..." -ForegroundColor Yellow
     $qwenRepo = "unsloth/Qwen4-35B-A3B-GGUF"
     $qwenSubDir = Resolve-FullDir (Join-Path $DirQwen4 $Qwen4Quant)
 
@@ -188,29 +185,7 @@ if (-not $SkipQwen4) {
 
     Invoke-HfDownload -RepoId $qwenRepo -RepoFile "mmproj-BF16.gguf" -DestPath (Join-Path $DirQwen4 "mmproj-BF16.gguf")
 } else {
-    Write-Host "`n[4/5] Qwen4-35B-A3B 건너뜀 (-SkipQwen4)" -ForegroundColor DarkGray
-}
-
-# 5. (선택) OpenViking CPU 임베딩용 bge-m3 Q8_0
-if ($IncludeEmbed) {
-    Write-Host "`n[5/5] OpenViking용 bge-m3 Q8_0 임베딩 모델 다운로드 중..." -ForegroundColor Yellow
-    $embedDownloaded = $false
-    try {
-        $embedTree = Get-HfTreeFiles -RepoId "ggml-org/bge-m3-Q8_0-GGUF" -SubPath ""
-        $embedFile = $embedTree | Where-Object { $_.type -eq "file" -and $_.path -match '\.gguf$' } | Select-Object -First 1
-        if ($null -ne $embedFile) {
-            Invoke-HfDownload -RepoId "ggml-org/bge-m3-Q8_0-GGUF" -RepoFile $embedFile.path -DestPath (Join-Path $DirEmbed "bge-m3-Q8_0.gguf")
-            $embedDownloaded = $true
-        }
-    } catch {
-        Write-Host "  [경고] ggml-org/bge-m3-Q8_0-GGUF 조회 실패: $($_.Exception.Message)" -ForegroundColor Yellow
-    }
-
-    if (-not $embedDownloaded) {
-        Invoke-HfDownload -RepoId "gpustack/bge-m3-GGUF" -RepoFile "bge-m3-Q8_0.gguf" -DestPath (Join-Path $DirEmbed "bge-m3-Q8_0.gguf")
-    }
-} else {
-    Write-Host "`n[5/5] 임베딩 모델(bge-m3) 건너뜀 (필요 시 -IncludeEmbed 지정)" -ForegroundColor DarkGray
+    Write-Host "`n[4/4] Qwen4-35B-A3B 건너뜀 (-SkipQwen4)" -ForegroundColor DarkGray
 }
 
 # 선택적 분할 압축 (망간자료전송 시스템 용량 제한 대응)

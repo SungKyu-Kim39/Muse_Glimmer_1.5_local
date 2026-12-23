@@ -5,9 +5,8 @@
 .DESCRIPTION
   -Target glimmer (포트 8080, alias muse-glimmer-1.5)
   -Target qwen4   (포트 8082, alias qwen4-35b-a3b)
-  -Target embed   (포트 8081, alias bge-m3, 차원 1024)
 
-  glimmer / qwen4 테스트 항목 (외부 파일·인터넷 불필요):
+  테스트 항목 (외부 파일·인터넷 불필요):
     1. GET  /v1/models (modelID 일치 확인)
     2. POST /v1/chat/completions 텍스트 + reasoning_effort("low")
     3. POST /v1/chat/completions 인라인 base64 16x16 빨간 PNG 이미지 인식
@@ -15,7 +14,7 @@
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet("glimmer", "qwen4", "embed")]
+    [ValidateSet("glimmer", "qwen4")]
     [string]$Target = "glimmer",
     [int]$Port = 0,
     [string]$ApiKey = "local-llama-key"
@@ -31,10 +30,6 @@ switch ($Target) {
     "qwen4" {
         if ($Port -eq 0) { $Port = 8082 }
         $ModelId = "qwen4-35b-a3b"
-    }
-    "embed" {
-        if ($Port -eq 0) { $Port = 8081 }
-        $ModelId = "bge-m3"
     }
 }
 
@@ -63,22 +58,6 @@ if ($modelIds -notcontains $ModelId) {
     Write-Host "  [경고] 기대 모델 ID('$ModelId')가 목록에 없습니다! Ned 설정(modelID)과 --alias를 확인하세요." -ForegroundColor Red
 } else {
     Write-Host "  [OK] 모델 ID 일치 ($ModelId)" -ForegroundColor Green
-}
-
-if ($Target -eq "embed") {
-    Write-Host "`n[임베딩 테스트] POST /v1/embeddings (bge-m3, dim=1024)..." -ForegroundColor Yellow
-    $embResp = Send-JsonPost -Url "$BaseUrl/embeddings" -Payload @{
-        model = $ModelId
-        input = "Ned offline OpenViking embedding test"
-    }
-    $vec = @($embResp.data[0].embedding)
-    Write-Host "  반환 벡터 차원: $($vec.Count)"
-    if ($vec.Count -eq 1024) {
-        Write-Host "  [OK] OpenViking 설정(dimension: 1024)과 정확히 일치합니다!" -ForegroundColor Green
-    } else {
-        Write-Host "  [경고] 반환 차원($($vec.Count))이 1024가 아닙니다." -ForegroundColor Red
-    }
-    exit 0
 }
 
 # 2. 텍스트 + reasoning_effort

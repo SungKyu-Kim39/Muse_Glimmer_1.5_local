@@ -2,8 +2,7 @@
 setlocal EnableExtensions
 
 rem Stop only llama-server.exe instances listening on LLM ports (8080, 8082).
-rem CPU-only embedding server on port 8081 is intentionally untouched.
-rem Pass custom port(s) as arguments to override (e.g. stop_llm.bat 8081).
+rem Pass custom port(s) as arguments to override.
 
 set "PORTS=%*"
 if "%PORTS%"=="" set "PORTS=8080 8082"
