@@ -1,0 +1,221 @@
+{
+  "schemaVersion": 2,
+  "model": {
+    "providerID": "local-glimmer",
+    "model": "muse-glimmer-1.5",
+    "variant": "high"
+  },
+  "providers": {
+    "local-glimmer": {
+      "name": "로컬 Muse Glimmer 1.5 (고품질)",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "env": [],
+      "settings": {
+        "baseURL": "http://127.0.0.1:8080/v1",
+        "apiKey": "local-llama-key",
+        "timeout": false,
+        "headerTimeout": false,
+        "chunkTimeout": false
+      },
+      "models": {
+        "muse-glimmer-1.5": {
+          "name": "Muse Glimmer 1.5 30B (UD-Q4_K_XL)",
+          "modelID": "muse-glimmer-1.5",
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 32768,
+            "output": 16384
+          },
+          "settings": {
+            "parallelToolCalls": true,
+            "reasoningEffort": "high",
+            "temperature": 1.0,
+            "topP": 0.95,
+            "topK": 64
+          },
+          "body": {
+            "chat_template_kwargs": {
+              "reasoning_effort": "high"
+            }
+          },
+          "variants": [
+            {
+              "id": "low",
+              "settings": {
+                "reasoningEffort": "low"
+              },
+              "body": {
+                "chat_template_kwargs": {
+                  "reasoning_effort": "low"
+                }
+              }
+            },
+            {
+              "id": "medium",
+              "settings": {
+                "reasoningEffort": "medium"
+              },
+              "body": {
+                "chat_template_kwargs": {
+                  "reasoning_effort": "medium"
+                }
+              }
+            },
+            {
+              "id": "high",
+              "settings": {
+                "reasoningEffort": "high"
+              },
+              "body": {
+                "chat_template_kwargs": {
+                  "reasoning_effort": "high"
+                }
+              }
+            },
+            {
+              "id": "xhigh",
+              "settings": {
+                "reasoningEffort": "xhigh"
+              },
+              "body": {
+                "chat_template_kwargs": {
+                  "reasoning_effort": "xhigh"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "local-qwen4": {
+      "name": "로컬 Qwen4 35B-A3B (고속 MoE)",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "env": [],
+      "settings": {
+        "baseURL": "http://127.0.0.1:8082/v1",
+        "apiKey": "local-llama-key",
+        "timeout": false,
+        "headerTimeout": false,
+        "chunkTimeout": false
+      },
+      "models": {
+        "qwen4-35b-a3b": {
+          "name": "Qwen4 35B-A3B (UD-Q4_K_XL)",
+          "modelID": "qwen4-35b-a3b",
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 65536,
+            "output": 16384
+          },
+          "settings": {
+            "parallelToolCalls": true,
+            "reasoningEffort": "high",
+            "temperature": 1.0,
+            "topP": 0.95,
+            "topK": 20,
+            "minP": 0.0
+          },
+          "body": {
+            "chat_template_kwargs": {
+              "enable_thinking": true,
+              "reasoning_effort": "high"
+            }
+          },
+          "variants": [
+            {
+              "id": "off",
+              "settings": {
+                "reasoningEffort": "none",
+                "temperature": 0.7,
+                "topP": 0.8,
+                "presencePenalty": 1.5
+              },
+              "body": {
+                "chat_template_kwargs": {
+                  "enable_thinking": false,
+                  "reasoning_effort": "off"
+                }
+              }
+            },
+            {
+              "id": "low",
+              "settings": {
+                "reasoningEffort": "low"
+              },
+              "body": {
+                "chat_template_kwargs": {
+                  "enable_thinking": true,
+                  "reasoning_effort": "low"
+                }
+              }
+            },
+            {
+              "id": "high",
+              "settings": {
+                "reasoningEffort": "high"
+              },
+              "body": {
+                "chat_template_kwargs": {
+                  "enable_thinking": true,
+                  "reasoning_effort": "high"
+                }
+              }
+            },
+            {
+              "id": "xhigh",
+              "settings": {
+                "reasoningEffort": "xhigh"
+              },
+              "body": {
+                "chat_template_kwargs": {
+                  "enable_thinking": true,
+                  "reasoning_effort": "xhigh"
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "openViking": {
+    "enabled": true,
+    "embedding": {
+      "baseUrl": "http://127.0.0.1:8081/v1",
+      "apiKey": "local-llama-key",
+      "id": "bge-m3",
+      "dimension": 1024
+    },
+    "memory": {
+      "enabled": false,
+      "autoRecall": true,
+      "commitEveryTurns": 6
+    }
+  },
+  "compaction": {
+    "maxOutputTokens": 8192,
+    "retryOnLength": true,
+    "disableQwenThinking": true
+  },
+  "python": {
+    "allowPackageInstall": false
+  }
+}
